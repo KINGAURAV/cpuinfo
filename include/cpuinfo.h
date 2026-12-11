@@ -1867,7 +1867,7 @@ static inline bool cpuinfo_has_arm_vfpv4_d32(void) {
 }
 
 static inline bool cpuinfo_has_arm_fp16_arith(void) {
-#if (CPUINFO_ARCH_ARM || CPUINFO_ARCH_ARM64) && !defined(__QNXNTO__)
+#if CPUINFO_ARCH_ARM64 || (CPUINFO_ARCH_ARM && !defined(__QNXNTO__))
 	return cpuinfo_isa.fp16arith;
 #else
 	return false;
@@ -1875,7 +1875,7 @@ static inline bool cpuinfo_has_arm_fp16_arith(void) {
 }
 
 static inline bool cpuinfo_has_arm_bf16(void) {
-#if CPUINFO_ARCH_ARM64 && !defined(__QNXNTO__)
+#if CPUINFO_ARCH_ARM64
 	return cpuinfo_isa.bf16;
 #else
 	return false;
@@ -1947,7 +1947,7 @@ static inline bool cpuinfo_has_arm_atomics(void) {
 }
 
 static inline bool cpuinfo_has_arm_neon_rdm(void) {
-#if (CPUINFO_ARCH_ARM || CPUINFO_ARCH_ARM64) && !defined(__QNXNTO__)
+#if CPUINFO_ARCH_ARM64 || (CPUINFO_ARCH_ARM && !defined(__QNXNTO__))
 	return cpuinfo_isa.rdm;
 #else
 	return false;
@@ -1957,7 +1957,7 @@ static inline bool cpuinfo_has_arm_neon_rdm(void) {
 static inline bool cpuinfo_has_arm_neon_fp16_arith(void) {
 #if CPUINFO_ARCH_ARM && !defined(__QNXNTO__)
 	return cpuinfo_isa.neon && cpuinfo_isa.fp16arith;
-#elif CPUINFO_ARCH_ARM64 && !defined(__QNXNTO__)
+#elif CPUINFO_ARCH_ARM64
 	return cpuinfo_isa.fp16arith;
 #else
 	return false;
@@ -1965,7 +1965,7 @@ static inline bool cpuinfo_has_arm_neon_fp16_arith(void) {
 }
 
 static inline bool cpuinfo_has_arm_fhm(void) {
-#if (CPUINFO_ARCH_ARM || CPUINFO_ARCH_ARM64) && !defined(__QNXNTO__)
+#if CPUINFO_ARCH_ARM64 || (CPUINFO_ARCH_ARM && !defined(__QNXNTO__))
 	return cpuinfo_isa.fhm;
 #else
 	return false;
@@ -1973,7 +1973,7 @@ static inline bool cpuinfo_has_arm_fhm(void) {
 }
 
 static inline bool cpuinfo_has_arm_neon_dot(void) {
-#if (CPUINFO_ARCH_ARM || CPUINFO_ARCH_ARM64) && !defined(__QNXNTO__)
+#if CPUINFO_ARCH_ARM64 || (CPUINFO_ARCH_ARM && !defined(__QNXNTO__))
 	return cpuinfo_isa.dot;
 #else
 	return false;
@@ -1981,7 +1981,7 @@ static inline bool cpuinfo_has_arm_neon_dot(void) {
 }
 
 static inline bool cpuinfo_has_arm_neon_bf16(void) {
-#if CPUINFO_ARCH_ARM64 && !defined(__QNXNTO__)
+#if CPUINFO_ARCH_ARM64
 	return cpuinfo_isa.bf16;
 #else
 	return false;
@@ -1989,7 +1989,7 @@ static inline bool cpuinfo_has_arm_neon_bf16(void) {
 }
 
 static inline bool cpuinfo_has_arm_jscvt(void) {
-#if (CPUINFO_ARCH_ARM || CPUINFO_ARCH_ARM64) && !defined(__QNXNTO__)
+#if CPUINFO_ARCH_ARM64 || (CPUINFO_ARCH_ARM && !defined(__QNXNTO__))
 	return cpuinfo_isa.jscvt;
 #else
 	return false;
@@ -1997,7 +1997,7 @@ static inline bool cpuinfo_has_arm_jscvt(void) {
 }
 
 static inline bool cpuinfo_has_arm_fcma(void) {
-#if (CPUINFO_ARCH_ARM || CPUINFO_ARCH_ARM64) && !defined(__QNXNTO__)
+#if CPUINFO_ARCH_ARM64 || (CPUINFO_ARCH_ARM && !defined(__QNXNTO__))
 	return cpuinfo_isa.fcma;
 #else
 	return false;
@@ -2005,7 +2005,7 @@ static inline bool cpuinfo_has_arm_fcma(void) {
 }
 
 static inline bool cpuinfo_has_arm_i8mm(void) {
-#if CPUINFO_ARCH_ARM64 && !defined(__QNXNTO__)
+#if CPUINFO_ARCH_ARM64
 	return cpuinfo_isa.i8mm;
 #else
 	return false;
@@ -2013,7 +2013,7 @@ static inline bool cpuinfo_has_arm_i8mm(void) {
 }
 
 static inline bool cpuinfo_has_arm_aes(void) {
-#if (CPUINFO_ARCH_ARM || CPUINFO_ARCH_ARM64) && !defined(__QNXNTO__)
+#if CPUINFO_ARCH_ARM64 || (CPUINFO_ARCH_ARM && !defined(__QNXNTO__))
 	return cpuinfo_isa.aes;
 #else
 	return false;
@@ -2021,7 +2021,7 @@ static inline bool cpuinfo_has_arm_aes(void) {
 }
 
 static inline bool cpuinfo_has_arm_sha1(void) {
-#if (CPUINFO_ARCH_ARM || CPUINFO_ARCH_ARM64) && !defined(__QNXNTO__)
+#if CPUINFO_ARCH_ARM64 || (CPUINFO_ARCH_ARM && !defined(__QNXNTO__))
 	return cpuinfo_isa.sha1;
 #else
 	return false;
@@ -2029,7 +2029,7 @@ static inline bool cpuinfo_has_arm_sha1(void) {
 }
 
 static inline bool cpuinfo_has_arm_sha2(void) {
-#if (CPUINFO_ARCH_ARM || CPUINFO_ARCH_ARM64) && !defined(__QNXNTO__)
+#if CPUINFO_ARCH_ARM64 || (CPUINFO_ARCH_ARM && !defined(__QNXNTO__))
 	return cpuinfo_isa.sha2;
 #else
 	return false;
@@ -2045,7 +2045,7 @@ static inline bool cpuinfo_has_arm_pmull(void) {
 }
 
 static inline bool cpuinfo_has_arm_crc32(void) {
-#if (CPUINFO_ARCH_ARM || CPUINFO_ARCH_ARM64) && !defined(__QNXNTO__)
+#if CPUINFO_ARCH_ARM64 || (CPUINFO_ARCH_ARM && !defined(__QNXNTO__))
 	return cpuinfo_isa.crc32;
 #else
 	return false;
@@ -2053,7 +2053,7 @@ static inline bool cpuinfo_has_arm_crc32(void) {
 }
 
 static inline bool cpuinfo_has_arm_sve(void) {
-#if CPUINFO_ARCH_ARM64 && !defined(__QNXNTO__)
+#if CPUINFO_ARCH_ARM64
 	return cpuinfo_isa.sve;
 #else
 	return false;
@@ -2061,7 +2061,7 @@ static inline bool cpuinfo_has_arm_sve(void) {
 }
 
 static inline bool cpuinfo_has_arm_sve_bf16(void) {
-#if CPUINFO_ARCH_ARM64 && !defined(__QNXNTO__)
+#if CPUINFO_ARCH_ARM64
 	return cpuinfo_isa.sve && cpuinfo_isa.bf16;
 #else
 	return false;
@@ -2069,7 +2069,7 @@ static inline bool cpuinfo_has_arm_sve_bf16(void) {
 }
 
 static inline bool cpuinfo_has_arm_sve2(void) {
-#if CPUINFO_ARCH_ARM64 && !defined(__QNXNTO__)
+#if CPUINFO_ARCH_ARM64
 	return cpuinfo_isa.sve2;
 #else
 	return false;

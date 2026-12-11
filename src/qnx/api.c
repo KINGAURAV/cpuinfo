@@ -36,6 +36,55 @@
 
 extern struct syspage_entry *_syspage_ptr;
 
+#if CPUINFO_ARCH_ARM64
+struct cpuinfo_arm_isa cpuinfo_isa = {0};
+
+#define ID_FIELD(reg, shift) (((reg) >> (shift)) & 0xf)
+
+/*
+ * Fill cpuinfo_isa. With I/O privilege the ID registers can be read (EL0 reads trap otherwise); without it, fall
+ * back to the features the startup program records in the system page's CPU flags.
+ */
+static void cpuinfo_qnx_detect_arm64_isa(bool privileged) {
+    const uint64_t flags = SYSPAGE_ENTRY(cpuinfo)[0].flags;
+    /* SVE also needs the kernel to enable it: the ID registers report it even when SVE instructions still trap, so
+     * only the system page flag (set when startup enables SVE) counts. */
+    cpuinfo_isa.sve = (flags & AARCH64_CPU_FLAG_SVE) != 0;
+    if (privileged) {
+        uint64_t isar0, isar1, pfr0;
+        __asm__ volatile("mrs %0, S3_0_C0_C6_0" : "=r"(isar0)); /* ID_AA64ISAR0_EL1 */
+        __asm__ volatile("mrs %0, S3_0_C0_C6_1" : "=r"(isar1)); /* ID_AA64ISAR1_EL1 */
+        __asm__ volatile("mrs %0, S3_0_C0_C4_0" : "=r"(pfr0));  /* ID_AA64PFR0_EL1 */
+        cpuinfo_isa.aes = ID_FIELD(isar0, 4) >= 1;
+        cpuinfo_isa.pmull = ID_FIELD(isar0, 4) >= 2;
+        cpuinfo_isa.sha1 = ID_FIELD(isar0, 8) >= 1;
+        cpuinfo_isa.sha2 = ID_FIELD(isar0, 12) >= 1;
+        cpuinfo_isa.crc32 = ID_FIELD(isar0, 16) >= 1;
+        cpuinfo_isa.atomics = ID_FIELD(isar0, 20) >= 2;
+        cpuinfo_isa.rdm = ID_FIELD(isar0, 28) >= 1;
+        cpuinfo_isa.dot = ID_FIELD(isar0, 44) >= 1;
+        cpuinfo_isa.fhm = ID_FIELD(isar0, 48) >= 1;
+        cpuinfo_isa.jscvt = ID_FIELD(isar1, 12) >= 1;
+        cpuinfo_isa.fcma = ID_FIELD(isar1, 16) >= 1;
+        cpuinfo_isa.bf16 = ID_FIELD(isar1, 44) >= 1;
+        cpuinfo_isa.i8mm = ID_FIELD(isar1, 52) >= 1;
+        /* FP and AdvSIMD fields: 0 = present, 1 = present with half-precision arithmetic, 0xf = absent */
+        cpuinfo_isa.fp16arith = ID_FIELD(pfr0, 16) == 1 && ID_FIELD(pfr0, 20) == 1;
+        if (cpuinfo_isa.sve && ID_FIELD(pfr0, 32) >= 1) {
+            uint64_t zfr0;
+            __asm__ volatile("mrs %0, S3_0_C0_C4_4" : "=r"(zfr0)); /* ID_AA64ZFR0_EL1 */
+            cpuinfo_isa.sve2 = ID_FIELD(zfr0, 0) >= 1;
+        }
+    } else {
+        cpuinfo_isa.aes = (flags & AARCH64_CPU_FLAG_AES) != 0;
+        cpuinfo_isa.pmull = (flags & AARCH64_CPU_FLAG_PMULL) != 0;
+        cpuinfo_isa.sha1 = (flags & AARCH64_CPU_FLAG_SHA1) != 0;
+        cpuinfo_isa.sha2 = (flags & AARCH64_CPU_FLAG_SHA256) != 0;
+        cpuinfo_isa.atomics = (flags & AARCH64_CPU_FLAG_LSE) != 0;
+    }
+}
+#endif
+
 struct cpuinfo_processor * qnx_processors;
 struct cpuinfo_cache * qnx_cache;
 struct cpuinfo_core * qnx_core;
@@ -148,8 +197,8 @@ int cpuinfo_qnx_fill_core_info(struct cpuinfo_core * core){
     x86_cpuid1(leaf, &EAX, &EBX, &ECX, &EDX );
     core->cpuid = EAX;
 #elif CPUINFO_ARCH_ARM64
-	/** Value of Main ID Register (MIDR) for this core */
-    __asm__("mrs %0, MIDR_EL1" : "=r"(core->midr));
+	/** Value of Main ID Register (MIDR) for this core, as recorded by startup in the system page */
+    core->midr = SYSPAGE_ENTRY(cpuinfo)[0].cpu;
 #elif CPUINFO_ARCH_ARM
     /** Value of Main ID Register (MIDR) for this core */
     __asm__("mrc p15,0,%0,c0,c0,0":"=r"(core->midr));
@@ -197,8 +246,8 @@ int cpuinfo_qnx_fill_processors_info(struct cpuinfo_processor * processor_list){
 #if CPUINFO_ARCH_ARM || CPUINFO_ARCH_ARM64
         uint32_t midr=0;
         #if CPUINFO_ARCH_ARM64
-            /** Value of Main ID Register (MIDR) for this core */
-            __asm__("mrs %0, MIDR_EL1" : "=r"(midr));
+            /** Value of Main ID Register (MIDR) for this core, from the system page (no privilege needed) */
+            midr = SYSPAGE_ENTRY(cpuinfo)[0].cpu;
         #elif CPUINFO_ARCH_ARM
             /** Value of Main ID Register (MIDR) for this core */
             __asm__("mrc p15,0,%0,c0,c0,0":"=r"(midr));
@@ -256,10 +305,15 @@ void cpuinfo_qnx_init(void){
 
     bool cleanup = false;
 
-    if ( ThreadCtl(_NTO_TCTL_IO_PRIV, NULL) == -1) {
-        cpuinfo_log_fatal("Failed to get I/O access permission");
-        cleanup = true;
+#if CPUINFO_ARCH_ARM64
+    /* Only needed to read the ARM64 ID registers; a process without the ability (any non-root process by default)
+     * still gets the topology, caches and the features the system page records. x86 needs no privilege (CPUID). */
+    bool privileged = ThreadCtl(_NTO_TCTL_IO_PRIV, NULL) != -1;
+    if (!privileged) {
+        cpuinfo_log_info("no I/O privilege: ARM64 ID registers not read, using system page CPU flags");
     }
+    cpuinfo_qnx_detect_arm64_isa(privileged);
+#endif
 
     // allocate memory:
     qnx_processors = calloc( MAX_PROCESSOR, sizeof( struct cpuinfo_processor) );
